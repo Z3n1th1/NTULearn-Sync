@@ -68,7 +68,7 @@ SECTION_HINTS = (
     "tutorial", "exercise", "practice", "lecture", "slide", "note",
     "part", "week", "topic", "module", "unit", "chapter",
     "assignment", "project", "lab", "solution", "handout",
-    "course content", "material", "reading", "exam", "review", "quiz", "seminar",
+    "course content", "material", "reading", "exam", "midterm", "final", "test", "review", "quiz", "seminar",
 )
 COURSE_CODE = re.compile(r"\b([A-Za-z]{2,4})\s*-?\s*(\d{4})([A-Za-z]?)\b")
 COURSE_ACTION_LABELS = {
@@ -413,6 +413,14 @@ def readable_course_name(label: str, card_text: str, fallback: str) -> str:
 
 
 def course_folder_path(output_root: Path, course: str, course_id: str = "") -> Path:
+    if course_id and output_root.is_dir():
+        for existing_manifest in sorted(output_root.glob("*/blackboard-manifest.json")):
+            try:
+                existing_id = json.loads(existing_manifest.read_text(encoding="utf-8")).get("course_id")
+            except (OSError, json.JSONDecodeError):
+                continue
+            if existing_id == course_id:
+                return existing_manifest.parent
     folder = output_root / course_folder_name(course)
     manifest_path = folder / "blackboard-manifest.json"
     if manifest_path.is_file() and course_id:

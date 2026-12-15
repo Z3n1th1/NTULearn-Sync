@@ -158,8 +158,10 @@ class BlackboardDownloadTests(unittest.TestCase):
                 json.dumps({"platform": "blackboard-ultra", "course_id": "course-1", "items": []}),
                 encoding="utf-8")
             same_course = bb.course_folder_path(root, "CS1001 Computer Security", "course-1")
+            same_by_id = bb.course_folder_path(root, "CS1001", "course-1")
             duplicate_course = bb.course_folder_path(root, "CS1001 Computer Security", "course-2")
             self.assertEqual(same_course, folder)
+            self.assertEqual(same_by_id, folder)
             self.assertEqual(duplicate_course, root / "CS1001 Computer Security__course-2")
 
     def test_include_filters_are_case_insensitive_and_match_any_term(self):
