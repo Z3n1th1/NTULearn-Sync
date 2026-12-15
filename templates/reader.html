@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Reader</title>
+  <script type="application/json" id="course-delivery-identity">{}</script>
+  <link rel="icon" href="../../study-book.svg" type="image/svg+xml" sizes="any">
+</head>
+<body>
+  <div class="toolbar">
+    <button class="active" data-mode="both">中英并排</button>
+    <button data-mode="stacked">上下阅读</button>
+    <button data-mode="en-only">只看英文</button>
+    <button data-mode="zh-only">只看中文</button>
+    <label>字号 <select id="fontSize">
+      <option value="14">14px</option>
+      <option value="15">15px</option>
+      <option value="16" selected>16px</option>
+      <option value="17">17px</option>
+      <option value="18">18px</option>
+      <option value="20">20px</option>
+    </select></label>
+    <button id="recall">遮住术语英文 · 回忆</button>
+    <span class="spacer"></span>
+    <a href="../../00_Study_Dashboard.html">学习总览</a>
+    <a href="../../01_Bilingual_Glossary.html">术语索引</a>
+    <button id="print">打印 / 保存 PDF</button>
+  </div>
+  <div class="layout">
+    <aside class="sidebar">
+      <h2>Reader</h2>
+      <label for="search">搜索中文概念 / English</label>
+      <input id="search" type="search" placeholder="输入关键词 / English">
+      <label for="pageRange">PDF 物理页码</label>
+      <input id="pageRange" placeholder="如 3-8,12">
+      <p class="count" id="status"></p>
+      <button id="reset">清空筛选</button>
+      <details open>
+        <summary>本课件目录</summary>
+        <nav class="page-nav"></nav>
+      </details>
+    </aside>
+    <main></main>
+  </div>
+</body>
+</html>

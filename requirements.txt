@@ -1,0 +1,5 @@
+playwright
+beautifulsoup4
+markdown-it-py
+Pillow
+pypdf

@@ -1,0 +1,14 @@
+{
+  "host": "https://ntulearn.ntu.edu.sg",
+  "output_root": "courses",
+  "profile_dir": ".blackboard-browser-profile",
+  "browser_executable": "",
+  "browser_channel": "chrome",
+  "timezone": "Asia/Singapore",
+  "course_codes": [],
+  "login_timeout": 600,
+  "request_timeout": 60,
+  "settle_ms": 1500,
+  "crawl_depth": 6,
+  "term_label": ""
+}
