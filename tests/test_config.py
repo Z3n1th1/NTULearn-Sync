@@ -91,6 +91,7 @@ class ConfigTests(unittest.TestCase):
             "source_registry.py",
             "bilingual_queue.py",
             "publish_bilingual.py",
+            "build_exam_digest.py",
             "requirements.txt",
             "reader.css",
             "reader.js",

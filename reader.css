@@ -93,23 +93,54 @@
  body.core-skim .detail-prose {display:none}
  body.core-skim .detail-prose.detail-shown {display:block}
  body.core-skim .detail-expand-btn {display:inline-flex;align-items:center;gap:4px}
+ :root {--sidebar-w:225px;--orig-ratio:50%}
+ .layout-ctrl {display:inline-flex;align-items:center;gap:5px}
+ .sidebar-toggle-btn {background:#f2f8f5;border-color:#9fc0b1;color:#115747;font-weight:600}
+ .sidebar-toggle-btn:hover {background:#e2f1ea;border-color:var(--green)}
+ .sidebar-toggle-btn.active {background:var(--green);border-color:var(--green);color:#fff}
+ body.sidebar-hidden .layout {grid-template-columns:minmax(0,1fr)!important}
+ body.sidebar-hidden .sidebar {display:none!important}
+ body.en-only .split-ctrl, body.zh-only .split-ctrl, body.stacked .split-ctrl {display:none!important}
+ body.is-resizing {user-select:none!important;cursor:col-resize!important}
+ .sidebar-resizer {position:absolute;top:0;right:0;width:7px;height:100%;cursor:col-resize;z-index:12;transition:background .15s}
+ .sidebar-resizer:hover, .sidebar-resizer.dragging {background:#146b5944}
+ .pair-resizer {display:none;cursor:col-resize;align-self:stretch;position:relative;min-height:120px}
+ .pair-resizer::after {content:'';position:absolute;top:0;bottom:0;left:50%;transform:translateX(-50%);width:3px;border-radius:3px;background:#dce6e1;transition:background .15s,width .15s}
+ .pair-resizer:hover::after, .pair-resizer.dragging::after {background:var(--green);width:4px}
 }
-@media screen and (min-width:1001px) {
+@media screen and (min-width:701px) {
+ .layout {grid-template-columns:var(--sidebar-w) minmax(0,1fr)}
+ .sidebar {top:var(--reader-toolbar-height);height:calc(100vh - var(--reader-toolbar-height))}
+}
+@media screen and (min-width:921px) {
+ body:not(.en-only):not(.zh-only):not(.stacked) .pair-grid {display:grid;grid-template-columns:minmax(160px,var(--orig-ratio)) 10px minmax(0,1fr);gap:8px;align-items:start}
+ body:not(.en-only):not(.zh-only):not(.stacked) .pair-resizer {display:block}
  body:not(.en-only):not(.zh-only):not(.stacked) .pair-grid > .original {
   position:sticky;top:calc(var(--reader-toolbar-height) + 12px);align-self:start;
   max-height:calc(100dvh - var(--reader-toolbar-height) - 24px);
   overflow-y:auto;scrollbar-gutter:stable;
  }
- .sidebar {top:var(--reader-toolbar-height);height:calc(100dvh - var(--reader-toolbar-height))}
+ body:not(.en-only):not(.zh-only):not(.stacked) .pair-grid > .translation {margin-top:0}
+}
+@media screen and (min-width:720px) and (max-width:920px) {
+ body.sidebar-hidden:not(.en-only):not(.zh-only):not(.stacked) .pair-grid {display:grid;grid-template-columns:minmax(150px,var(--orig-ratio)) 10px minmax(0,1fr);gap:8px;align-items:start}
+ body.sidebar-hidden:not(.en-only):not(.zh-only):not(.stacked) .pair-resizer {display:block}
+ body.sidebar-hidden:not(.en-only):not(.zh-only):not(.stacked) .pair-grid > .original {
+  position:sticky;top:calc(var(--reader-toolbar-height) + 12px);align-self:start;
+  max-height:calc(100dvh - var(--reader-toolbar-height) - 24px);
+  overflow-y:auto;scrollbar-gutter:stable;
+ }
+ body.sidebar-hidden:not(.en-only):not(.zh-only):not(.stacked) .pair-grid > .translation {margin-top:0}
 }
 @media screen and (max-width:700px) {
  .question-dialog-content {grid-template-columns:1fr}
  .question-dialog-content .translation {grid-row:1}
  .question-dialog-head {padding:10px}
  .page-head-actions {display:flex;margin-top:6px}
+ .sidebar-resizer, .pair-resizer, .split-ctrl {display:none!important}
 }
 @media print {
- .solution-tools,.question-dialog,.bm-toolbar-group,.page-bm-btn,.bookmark-panel,.skim-toggle-btn,.detail-expand-btn {display:none!important}
+ .solution-tools,.question-dialog,.bm-toolbar-group,.page-bm-btn,.bookmark-panel,.skim-toggle-btn,.detail-expand-btn,.sidebar-resizer,.pair-resizer,.layout-ctrl,.sidebar-toggle-btn {display:none!important}
  .core-summary {background:#f2f8f5!important;border:1px solid #8ec2ab!important;border-left:3px solid #0f6b53!important;padding:6px 9px!important;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
  .hl-core {background:#fff1bf!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
  .detail-prose {display:block!important}

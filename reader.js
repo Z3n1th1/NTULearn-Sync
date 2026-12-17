@@ -437,9 +437,9 @@ if(solutions.length){
 
 (()=>{
   // Visual verdict colorizing & Core-Takeaway Skim Mode (pure DOM enhancement, zero text mutation)
-  const okRe=/^(?:[A-E]\.\s*)?(?:正确|对|True|Correct)(?:[（(][^）)]*[）)])?[:：]?$/i;
-  const noRe=/^(?:[A-E]\.\s*)?(?:错误|错|False|Incorrect)(?:[（(][^）)]*[）)])?[:：]?$/i;
-  document.querySelectorAll('.translation li > strong:first-child, .translation td').forEach(el=>{
+  const okRe=/^(?:[A-E][\.\)）:：]?\s+)?(?:正确|对|True|Correct)(?:[（(][^）)]*[）)])?[.。:：!！]?$/i;
+  const noRe=/^(?:[A-E][\.\)）:：]?\s+)?(?:错误|错|False|Incorrect)(?:[（(][^）)]*[）)])?[.。:：!！]?$/i;
+  document.querySelectorAll('.translation li > strong:first-child, .translation li > p:first-child > strong:first-child, .translation td').forEach(el=>{
     if(el.closest('.core-summary'))return;
     const t=el.textContent.trim();
     if(okRe.test(t))el.classList.add('verdict-ok');
@@ -490,5 +490,146 @@ if(solutions.length){
     updateToolbarHeight();
   }
 })();
+
+(()=>{
+  // Collapsible & resizable left sidebar + adjustable original/translation split (ideal for split-screen AI side panel)
+  const SB_HIDE_KEY='ntu-bilingual-sidebar-hidden';
+  const SB_W_KEY='ntu-bilingual-sidebar-w';
+  const SPLIT_KEY='ntu-bilingual-orig-ratio';
+  const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+  const rootEl=document.documentElement;
+  const sidebarEl=document.querySelector('.sidebar');
+
+  function applySidebarHidden(hidden){
+    document.body.classList.toggle('sidebar-hidden',hidden);
+    if(sbBtn){
+      sbBtn.classList.toggle('active',hidden);
+      sbBtn.textContent=hidden?'☰ 展开目录':'☰ 隐藏目录';
+      sbBtn.setAttribute('aria-pressed',String(hidden));
+    }
+    try{localStorage.setItem(SB_HIDE_KEY,hidden?'1':'0');}catch{}
+    updateToolbarHeight();
+  }
+  function applySidebarWidth(px){
+    const w=clamp(Math.round(px),145,380);
+    rootEl.style.setProperty('--sidebar-w',w+'px');
+    try{localStorage.setItem(SB_W_KEY,String(w));}catch{}
+  }
+  function applySplitRatio(pct){
+    const p=clamp(Math.round(pct),22,72);
+    rootEl.style.setProperty('--orig-ratio',p+'%');
+    if(splitRange){
+      splitRange.value=String(p);
+      if(splitVal)splitVal.textContent=p+'%';
+    }
+    try{localStorage.setItem(SPLIT_KEY,String(p));}catch{}
+  }
+
+  let sbBtn=null,splitRange=null,splitVal=null;
+  if(toolbar){
+    if(sidebarEl){
+      sbBtn=document.createElement('button');
+      sbBtn.type='button';
+      sbBtn.id='toggle-sidebar';
+      sbBtn.className='sidebar-toggle-btn no-print';
+      sbBtn.title='隐藏或展开左侧目录栏（分屏配合 AI 侧栏时推荐隐藏）';
+      sbBtn.addEventListener('click',()=>applySidebarHidden(!document.body.classList.contains('sidebar-hidden')));
+      toolbar.prepend(sbBtn);
+    }
+    const splitWrap=document.createElement('label');
+    splitWrap.className='layout-ctrl split-ctrl no-print';
+    splitWrap.title='拖动或滑动调节英文原图与中文译文的左右比例（也可直接拖动原图与译文之间的竖条，双击重置 50%）';
+    splitWrap.append(document.createTextNode('原图 '));
+    splitRange=document.createElement('input');
+    splitRange.type='range';
+    splitRange.id='split-ratio';
+    splitRange.min='22';
+    splitRange.max='72';
+    splitRange.step='1';
+    splitRange.value='50';
+    splitRange.style.width='68px';
+    splitRange.style.verticalAlign='middle';
+    splitRange.addEventListener('input',()=>applySplitRatio(+splitRange.value));
+    splitRange.addEventListener('dblclick',()=>applySplitRatio(50));
+    splitVal=document.createElement('span');
+    splitVal.id='split-ratio-val';
+    splitVal.textContent='50%';
+    splitVal.style.minWidth='30px';
+    splitWrap.append(splitRange,splitVal);
+    const fontLabel=document.querySelector('#fontSize')?.closest('label');
+    if(fontLabel)fontLabel.after(splitWrap);
+    else toolbar.append(splitWrap);
+  }
+
+  // Draggable right edge on left sidebar
+  if(sidebarEl){
+    const sbHandle=document.createElement('div');
+    sbHandle.className='sidebar-resizer no-print';
+    sbHandle.title='左右拖动调节左侧目录宽度（双击恢复默认）';
+    sidebarEl.append(sbHandle);
+    sbHandle.addEventListener('dblclick',()=>applySidebarWidth(225));
+    sbHandle.addEventListener('pointerdown',e=>{
+      e.preventDefault();
+      sbHandle.setPointerCapture(e.pointerId);
+      sbHandle.classList.add('dragging');
+      document.body.classList.add('is-resizing');
+      const onMove=ev=>applySidebarWidth(ev.clientX);
+      const onUp=()=>{
+        sbHandle.classList.remove('dragging');
+        document.body.classList.remove('is-resizing');
+        sbHandle.removeEventListener('pointermove',onMove);
+        sbHandle.removeEventListener('pointerup',onUp);
+        sbHandle.removeEventListener('pointercancel',onUp);
+      };
+      sbHandle.addEventListener('pointermove',onMove);
+      sbHandle.addEventListener('pointerup',onUp);
+      sbHandle.addEventListener('pointercancel',onUp);
+    });
+  }
+
+  // Draggable splitter between original and translation on every page card
+  document.querySelectorAll('.pair-grid').forEach(grid=>{
+    const orig=grid.querySelector(':scope > .original');
+    const tr=grid.querySelector(':scope > .translation');
+    if(!orig||!tr)return;
+    const handle=document.createElement('div');
+    handle.className='pair-resizer no-print';
+    handle.title='左右拖动调节原图与译文宽度比例（双击恢复 50%）';
+    orig.after(handle);
+    handle.addEventListener('dblclick',()=>applySplitRatio(50));
+    handle.addEventListener('pointerdown',e=>{
+      e.preventDefault();
+      handle.setPointerCapture(e.pointerId);
+      handle.classList.add('dragging');
+      document.body.classList.add('is-resizing');
+      const onMove=ev=>{
+        const rect=grid.getBoundingClientRect();
+        if(rect.width>200)applySplitRatio(((ev.clientX-rect.left)/rect.width)*100);
+      };
+      const onUp=()=>{
+        handle.classList.remove('dragging');
+        document.body.classList.remove('is-resizing');
+        handle.removeEventListener('pointermove',onMove);
+        handle.removeEventListener('pointerup',onUp);
+        handle.removeEventListener('pointercancel',onUp);
+      };
+      handle.addEventListener('pointermove',onMove);
+      handle.addEventListener('pointerup',onUp);
+      handle.addEventListener('pointercancel',onUp);
+    });
+  });
+
+  // Restore saved preferences
+  try{
+    const savedW=+(localStorage.getItem(SB_W_KEY)||0);
+    if(savedW>=145&&savedW<=380)applySidebarWidth(savedW);
+    const savedSplit=+(localStorage.getItem(SPLIT_KEY)||0);
+    if(savedSplit>=22&&savedSplit<=72)applySplitRatio(savedSplit);
+    applySidebarHidden(localStorage.getItem(SB_HIDE_KEY)==='1');
+  }catch{
+    applySidebarHidden(false);
+  }
+})();
+
 
 

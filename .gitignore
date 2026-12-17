@@ -20,3 +20,6 @@ WORKFLOW.md
 add_full_slide_pass.py
 restore_topic_navigation.py
 link_bilingual.py
+build_part_digests.py
+digest_data/
+tests/test_part_digests.py

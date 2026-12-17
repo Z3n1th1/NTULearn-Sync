@@ -61,7 +61,9 @@ python blackboard_batch_download.py --all-courses
 python blackboard_batch_download.py --course-url https://ntulearn.ntu.edu.sg/ultra/course --course COURSE101 --output-root courses --profile-dir .blackboard-browser-profile
 ```
 
-Offline bilingual reader utilities (`publish_bilingual.py`, `bilingual_queue.py`, `templates/reader.html`, `reader.css`, `reader.js`) pair downloaded PDFs with human-reviewed translations and track pending PDFs separately from downloads.
+Offline bilingual reader and review utilities (`publish_bilingual.py`, `bilingual_queue.py`, `build_exam_digest.py`, `templates/reader.html`, `reader.css`, `reader.js`) pair downloaded PDFs with human-reviewed translations, track pending PDFs separately from downloads, and compile offline Markdown course digests into interactive HTML with collapsible/resizable sidebar navigation, search, reading-position resume, and exact `#chapter-1-page-XX` slide links.
+
+`build_exam_digest.py` defaults to all-content mode: all sections are shown expanded with no midterm/final scope buttons or hidden sections (the optional `--enable-scope-filter` flag exists only for backwards-compatible ad hoc builds).
 
 ## Tests
 
