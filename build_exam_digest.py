@@ -80,8 +80,34 @@ def normalize_cjk_bold(text: str) -> str:
     return text
 
 
+_MATH_DISPLAY = re.compile(r"\$\$(.+?)\$\$", re.S)
+_MATH_INLINE = re.compile(r"(?<!\\)(?<!\$)\$(?!\$)(?=\S)(.+?)(?<=\S)(?<!\\)\$(?!\$)")
+_FENCE_OR_CODE = re.compile(r"(```[\s\S]*?```|`[^`\n]+`)")
+
+
+def _protect_math(text: str) -> tuple[str, dict[str, str]]:
+    """Protect $...$ and $$...$$ outside code blocks from CommonMark _/* mangling."""
+    store: dict[str, str] = {}
+    counter = 0
+
+    def stash(m: re.Match) -> str:
+        nonlocal counter
+        key = f"DIGESTMATHTOKEN{counter}END"
+        counter += 1
+        store[key] = html.escape(m.group(0), quote=False)
+        return key
+
+    parts = _FENCE_OR_CODE.split(text)
+    for idx in range(0, len(parts), 2):
+        seg = _MATH_DISPLAY.sub(stash, parts[idx])
+        seg = _MATH_INLINE.sub(stash, seg)
+        parts[idx] = seg
+    return "".join(parts), store
+
+
 def render_markdown(text: str) -> str:
-    normalized = normalize_cjk_bold(text)
+    protected, math_store = _protect_math(text)
+    normalized = normalize_cjk_bold(protected)
     rendered = MD.render(normalized)
     if "**" in rendered:
         check_md = MarkdownIt("commonmark", {"html": True}).enable("table").disable("text_join")
@@ -89,6 +115,8 @@ def render_markdown(text: str) -> str:
             for token in block.children or []:
                 if token.type == "text" and re.search(r"\*\*(?=\S)[^*\n]+?(?<=\S)\*\*", token.content):
                     raise ValueError(f"Unrendered ** bold markdown near: {token.content[:80]!r}")
+    for key, val in math_store.items():
+        rendered = rendered.replace(key, val)
     return rendered
 
 
@@ -589,7 +617,12 @@ def build_html(
 <title>{html.escape(title)}</title>
 <link rel="icon" type="image/svg+xml" sizes="any" href="../../study-book.svg"/>
 <script id="digest-config" type="application/json">{json.dumps(digest_cfg, ensure_ascii=False)}</script>
-<style>{CSS}</style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous"/>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous" onload="renderMathInElement(document.body,{{delimiters:[{{left:'$$',right:'$$',display:true}},{{left:'$',right:'$',display:false}}],throwOnError:false,ignoredTags:['script','noscript','style','textarea','pre','code']}});"></script>
+<style>{CSS}
+article h4{{margin:1.15em 0 .45em;padding:4px 10px;border-left:3.5px solid var(--accent);background:#f3faf6;border-radius:0 6px 6px 0;font-size:1.03em;color:#114e44}}
+.katex-display{{overflow-x:auto;overflow-y:hidden;padding:4px 0}}</style>
 </head>
 <body>
 <div class="progress" aria-hidden="true"></div>
