@@ -1,80 +1,77 @@
 # Slate
 
-Save lectures, tutorials, announcements, and assignment briefs from a Blackboard Learn Ultra course site. The default site is NTULearn.
+Local-first CLI toolkit for syncing course materials from **Blackboard Learn Ultra** (default: NTULearn) and compiling offline bilingual PDF readers and interactive Markdown study digests.
 
-Each person sets their own courses, download folder, and browser profile in `config.json`. This repository does not contain course files or a browser session.
+> **Privacy by design:** Every user keeps their own courses, download directory, and Chrome profile in a local `config.json`. This repository contains only reusable tooling—no course files, personal notes, or browser sessions.
 
-## Background
+## Features
 
-Slate is the board a course is written on. The tool takes that name because it copies what is already on the board after you sign in.
+- **Incremental course sync (`refresh_sources.py`, `blackboard_batch_download.py`)** — Downloads lectures, notes, tutorials, and exam materials via Blackboard Ultra (`/ultra/course`, `/learn/api/v1`, `bbcswebdav`) with SHA-256 manifests (`blackboard-manifest.json`) to detect new, replaced, or unchanged files.
+- **Read-only announcements & assignments (`check_announcements.py`, `check_assignments.py`)** — Exports announcements to `latest-announcements.json` and saves teacher assignment briefs under `Assignments/` without ever starting an attempt or submitting work.
+- **Offline bilingual PDF reader (`publish_bilingual.py`, `bilingual_queue.py`, `reader.css`, `reader.js`)** — Pairs original PDF pages with human-reviewed translations in a self-contained HTML reader + editable `.ipynb` notebook, featuring a collapsible/draggable sidebar, resizable split-screen ratio, keyword search, reading bookmarks, question-vs-solution comparison, and print CSS.
+- **Interactive study digest builder (`build_exam_digest.py`)** — Compiles structured Markdown course digests into offline HTML with hierarchical TOC/search filtering, reading-position resume, exact `#chapter-1-page-XX` slide links, and clean print layout (defaults to all-content mode; `--enable-scope-filter` is optional for ad hoc builds).
 
-NTULearn is the name Nanyang Technological University uses for its learning site. The software behind that site is Blackboard Learn Ultra, made by Anthology. Slate opens NTULearn unless `host` is changed. The pages and APIs it calls belong to Blackboard Ultra.
+## Compatibility & Scope
 
-After you sign in, it uses the Ultra course list at `/ultra/course`, each course outline, the Learn content API at `/learn/api/v1`, announcement and assessment-instruction payloads, and file bytes from Blackboard's content store (`bbcswebdav`). It does not read a private NTU file format.
+- Works with **Blackboard Learn Ultra** sites exposing `/ultra/course` (default host: `https://ntulearn.ntu.edu.sg`). Any school SSO login works because authentication happens directly in Chrome.
+- Does **not** support Canvas, Moodle, Brightspace, Google Classroom, or legacy Blackboard Original (`/webapps/blackboard/`).
+- Strictly **read-only**: never starts assignment attempts, submits work, or reads/copies everyday browser cookies.
 
-`host` is the Blackboard origin. Leave it at `https://ntulearn.ntu.edu.sg` for NTU. Point it at another school when that school's course list opens as `https://<school>/ultra/course`. The login page can be that school's own single sign-on. Chrome just has to reach the course list. This repository is used against NTULearn. Another Ultra site can disable the content API or change the course cards, and the scan then stops.
+## Quick Start
 
-It does not apply to Canvas, Moodle, Brightspace, or Google Classroom. It also does not apply to Blackboard's older Original course menu at `/webapps/blackboard/` when that school has not opened the Ultra course list. It does not start an assignment attempt, submit work, or open a gradebook you cannot already see.
+Requires **Python 3.10+**.
 
-## What it does
-
-- Downloads the course files you can already see after you sign in.
-- Writes one folder per course and a `blackboard-manifest.json` with file hashes, so the next run can tell new files from unchanged ones.
-- Saves assignment briefs under `Assignments/`. It does not start an attempt or submit work.
-- Reads announcements into `latest-announcements.json`.
-
-## Setup
-
-Use Python 3.10 or newer.
-
-```
+```bash
 pip install -r requirements.txt
 playwright install chrome
+cp config.example.json config.json
 ```
 
-Copy `config.example.json` to `config.json` in this directory.
+Edit `config.json` with your local paths and module codes:
 
-- `output_root`: folder that will contain one directory per course. A relative path is resolved from this directory.
-- `profile_dir`: a Chrome profile used only by these scripts. Do not point it at the profile you use for everyday browsing. The scripts do not read or copy cookies. When the session expires, sign in in the Chrome window they open.
-- `browser_executable`: full path to Chrome. Leave it empty to use Playwright's Chrome channel.
-- `course_codes`: your own module codes. A code matches the first word of the course name on the course card. An empty list syncs every course visible after login. There is no built-in course list.
-- `host`: Blackboard origin. The default is NTULearn, `https://ntulearn.ntu.edu.sg`. Set another origin only for a Blackboard Ultra site whose course list is `/ultra/course`.
-
-The first run can start from an empty `output_root`. Later runs reuse the manifests already there.
+| Key | Description |
+| :--- | :--- |
+| `host` | Blackboard Ultra origin (default: `https://ntulearn.ntu.edu.sg`). |
+| `output_root` | Target folder for synced course directories (relative paths resolve beside `config.json`). |
+| `profile_dir` | Dedicated Chrome profile directory used only by Slate. Do **not** point at your daily browser profile. |
+| `browser_executable` | Optional explicit path to Chrome; leave empty to use Playwright's `chrome` channel. |
+| `course_codes` | List of course codes to sync (matched against the first token on each course card). Empty list syncs all visible courses. |
 
 ## Commands
 
-Run these one at a time. They share one browser profile and cannot use it together.
+Run browser-based commands **sequentially** (they share `profile_dir`):
 
-```
+```bash
+# Sync course materials + check assignment briefs in one browser session
 python refresh_sources.py
+
+# Check assignments or announcements standalone
 python check_assignments.py
 python check_announcements.py
+
+# Standalone course downloader (by config or explicit --course)
 python blackboard_batch_download.py --all-courses
-```
-
-`refresh_sources.py` logs in once, downloads course files, then checks assignment briefs in that same browser session.
-
-`blackboard_batch_download.py` is the downloader by itself. Pass `--course CODE` to name courses on the command line, or `--all-courses` to use `course_codes` from `config.json`.
-
-```
 python blackboard_batch_download.py --course-url https://ntulearn.ntu.edu.sg/ultra/course --course COURSE101 --output-root courses --profile-dir .blackboard-browser-profile
 ```
 
-Offline bilingual reader and review utilities (`publish_bilingual.py`, `bilingual_queue.py`, `build_exam_digest.py`, `templates/reader.html`, `reader.css`, `reader.js`) pair downloaded PDFs with human-reviewed translations, track pending PDFs separately from downloads, and compile offline Markdown course digests into interactive HTML with collapsible/resizable sidebar navigation, search, reading-position resume, and exact `#chapter-1-page-XX` slide links.
+Offline reader & digest commands (no browser required):
 
-`build_exam_digest.py` defaults to all-content mode: all sections are shown expanded with no midterm/final scope buttons or hidden sections (the optional `--enable-scope-filter` flag exists only for backwards-compatible ad hoc builds).
+```bash
+# Reconcile downloaded manifests against bilingual readers/notebooks
+python bilingual_queue.py
 
-## Tests
-
+# Compile a Markdown digest into an offline interactive HTML page
+python build_exam_digest.py path/to/Digest.md path/to/Digest.html --course "COURSE101" --title "Course Digest"
 ```
+
+## Testing
+
+```bash
 pytest
 ```
 
-All tests run offline without a browser or network connection.
+All unit tests run completely offline without a browser or network connection, including a guard (`tests/test_config.py`) ensuring no term-specific or machine-specific paths leak into tracked files.
 
-## What stays on your machine
+## What Stays Local
 
-`config.json`, the browser profile, downloaded files, and generated reports are not part of this repository.
-
-Assignment checking only downloads the brief the teacher posted. It does not open Start attempt, and it does not submit.
+`config.json`, `profile_dir`, downloaded course files, `runs/`, generated JSON reports, and any personal digest data are gitignored and never committed to this repository.
