@@ -1,5 +1,7 @@
 # Slate
 
+English | [简体中文](README.zh-CN.md)
+
 Local-first CLI toolkit for syncing course materials from **Blackboard Learn Ultra** (default: NTULearn) and compiling offline bilingual PDF readers and interactive Markdown study digests.
 
 > **Privacy by design:** Every user keeps their own courses, download directory, and Chrome profile in a local `config.json`. This repository contains only reusable tooling—no course files, personal notes, or browser sessions.

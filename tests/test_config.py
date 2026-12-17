@@ -82,6 +82,7 @@ class ConfigTests(unittest.TestCase):
         ]
         names = [
             "README.md",
+            "README.zh-CN.md",
             "config.example.json",
             "course_session.py",
             "refresh_sources.py",
